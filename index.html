@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Osmo Action 3 BLE テストツール</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --surface: #141b24;
+      --surface-2: #1c2633;
+      --border: #2a3647;
+      --text: #e6edf3;
+      --text-muted: #8b9bb0;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --tx: #38bdf8;
+      --rx: #34d399;
+      --radius: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 32px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .status-badge.connected {
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .status-badge.connected .status-dot {
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+
+    .status-badge.connecting {
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.4);
+      background: rgba(245, 158, 11, 0.12);
+    }
+    .status-badge.connecting .status-dot {
+      background: var(--warn);
+    }
+
+    /* Notice bar */
+    .notice {
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      color: #bfdbfe;
+      font-size: 12px;
+    }
+    .notice.error {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fecaca;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text);
+    }
+
+    .helper {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0d131a;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      outline: none;
+    }
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .checkbox-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .row > .grow {
+      flex: 1;
+      min-width: 120px;
+    }
+
+    button {
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s, transform 0.05s;
+      touch-action: manipulation;
+    }
+    button:active {
+      transform: scale(0.98);
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    button.success {
+      background: #059669;
+      border-color: #059669;
+      color: #fff;
+    }
+
+    button.danger {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #fff;
+    }
+
+    button.small {
+      padding: 5px 9px;
+      font-size: 11.5px;
+      border-radius: 6px;
+    }
+
+    /* Discovered list */
+    .svc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .svc-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #0f151d;
+      padding: 8px 10px;
+    }
+
+    .svc-uuid {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #93c5fd;
+      word-break: break-all;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .chr-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 7px 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .chr-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chr-uuid {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .badges {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+    }
+    .badge.w, .badge.wnr { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.4); }
+    .badge.n, .badge.i { color: #6ee7b7; border-color: rgba(52, 211, 153, 0.4); }
+    .badge.r { color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
+
+    /* Countdown bar */
+    .countdown-box {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.1);
+    }
+    .countdown-box.active {
+      display: flex;
+    }
+    .countdown-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fde68a;
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--warn);
+      transition: width 0.08s linear;
+    }
+
+    /* Collapsible details */
+    details summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details summary::-webkit-details-marker {
+      display: none;
+    }
+    details summary::after {
+      content: "▼";
+      font-size: 11px;
+      color: var(--text-muted);
+      transition: transform 0.2s;
+    }
+    details[open] summary::after {
+      transform: rotate(180deg);
+    }
+    .details-body {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Log console */
+    .log-console {
+      background: #070a0e;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      height: 260px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .log-line {
+      margin: 0 0 2px 0;
+    }
+    .log-ts { color: #64748b; margin-right: 6px; }
+    .log-INFO { color: #cbd5e1; }
+    .log-TX { color: var(--tx); }
+    .log-RX { color: var(--rx); }
+    .log-ERR { color: #f87171; }
+
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 999;
+    }
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 1. Header -->
+    <header>
+      <h1>Osmo Action 3 BLE テストツール</h1>
+      <div id="statusBadge" class="status-badge">
+        <span class="status-dot"></span>
+        <span id="statusText">未接続</span>
+      </div>
+    </header>
+
+    <!-- 2. Compatibility Notice -->
+    <div id="compatNotice" class="notice">
+      <strong>動作環境:</strong> Web Bluetooth API は <strong>Android Chrome / Edge</strong>（HTTPS または localhost）で動作します。iOS Safari は非対応です。
+    </div>
+
+    <!-- 3. Connection Settings -->
+    <section class="card">
+      <h2 class="card-title">1. 接続設定</h2>
+      <div>
+        <label class="field-label" for="optionalServices">optionalServices（カンマ区切り・16bit または 128bit UUID）</label>
+        <input type="text" id="optionalServices" placeholder="0000fff0-0000-1000-8000-00805f9b34fb">
+        <p class="helper" style="margin-top:4px;">
+          ※ Web Bluetooth の仕様上、接続前に nRF Connect 等で調べた Service UUID（例: <code>fff0</code> やフル128bit）をここに指定する必要があります。
+        </p>
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="acceptAllDevices" checked>
+        <span>名前で絞り込まず全BLEデバイスを表示 (acceptAllDevices)</span>
+      </label>
+      <div class="row">
+        <button id="btnConnect" class="primary grow">スキャン＆接続</button>
+        <button id="btnDisconnect" class="danger" disabled>切断</button>
+      </div>
+    </section>
+
+    <!-- 4. Discovered Services & Characteristics -->
+    <section class="card">
+      <h2 class="card-title">
+        <span>2. 検出された Service / Characteristic</span>
+        <span id="svcCount" class="helper">0件</span>
+      </h2>
+      <div id="svcList" class="svc-list">
+        <p class="helper">接続すると、アクセス可能な Service と Characteristic の一覧がここに表示されます。</p>
+      </div>
+    </section>
+
+    <!-- 5. Command TX & Timer -->
+    <section class="card">
+      <h2 class="card-title">3. コマンド送信 &amp; 自動停止タイマー</h2>
+
+      <div class="row">
+        <div class="grow">
+          <label class="field-label" for="writeUuid">送信先 Write Characteristic UUID</label>
+          <input type="text" id="writeUuid" placeholder="一覧の [W] / [WNR] から選択または貼付">
+        </div>
+        <div style="min-width: 170px;">
+          <label class="field-label" for="writeMode">書き込みモード</label>
+          <select id="writeMode">
+            <option value="auto">自動 (WNR優先)</option>
+            <option value="withResponse">Write With Response</option>
+            <option value="withoutResponse">Write Without Response</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="field-label" for="startHex">開始コマンド (HEX・スペース/コロン/0x可)</label>
+        <input type="text" id="startHex" placeholder="例: 55 0F 04 ...">
+      </div>
+
+      <div>
+        <label class="field-label" for="stopHex">停止コマンド (HEX・スペース/コロン/0x可)</label>
+        <input type="text" id="stopHex" placeholder="例: 55 0F 04 ...">
+      </div>
+
+      <div class="row" style="align-items: flex-end;">
+        <div style="width: 160px;">
+          <label class="field-label" for="durationSec">自動停止までの秒数</label>
+          <input type="number" id="durationSec" value="3.0" min="0.1" step="0.1">
+        </div>
+      </div>
+
+      <div class="row">
+        <button id="btnSendStart" class="success grow" disabled>開始送信</button>
+        <button id="btnSendTimed" class="primary grow" disabled>開始→指定秒後停止</button>
+        <button id="btnSendStop" class="danger grow" disabled>停止送信</button>
+      </div>
+
+      <div id="countdownBox" class="countdown-box">
+        <div class="countdown-top">
+          <span id="countdownText">自動停止まで 3.0 秒...</span>
+          <button id="btnCancelTimer" class="small danger">タイマー中止</button>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Collapsible DUML CRC8/CRC16 Helper -->
+    <section class="card">
+      <details>
+        <summary>4. DUML CRC8 / CRC16 計算ヘルパー（折りたたみ）</summary>
+        <div class="details-body">
+          <p class="helper">
+            DJI DUML フレーム用の CRC8（初期値 <code>0x77</code> / 反転多項式 <code>0x8C</code>）と CRC16（初期値 <code>0x3692</code> / 反転多項式 <code>0x8408</code>）を計算します。末尾の CRC16 を除いた HEX を入力してください（4バイト以上なら先頭3バイトから CRC8 を再計算し4バイト目へ反映します）。
+          </p>
+          <div>
+            <label class="field-label" for="crcInput">入力フレーム (HEX・CRC16なし)</label>
+            <textarea id="crcInput" rows="2" placeholder="例: 55 0F 04 00 02 01 ..."></textarea>
+          </div>
+          <div class="row">
+            <button id="btnCalcCrc" class="primary grow">CRC8 / CRC16 を計算</button>
+            <button id="btnCopyCrc" disabled>結果をコピー</button>
+          </div>
+          <div>
+            <label class="field-label" for="crcOutput">計算結果 (CRC16リトルエンディアン付与済み)</label>
+            <input type="text" id="crcOutput" readonly placeholder="計算結果がここに表示されます">
+          </div>
+          <p id="crcDetail" class="helper"></p>
+        </div>
+      </details>
+    </section>
+
+    <!-- 7. Live Log Console -->
+    <section class="card">
+      <h2 class="card-title">
+        <span>5. 通信ログ</span>
+        <label class="checkbox-row" style="font-size:12px; font-weight:600; color:var(--text-muted);">
+          <input type="checkbox" id="autoScroll" checked>
+          <span>自動スクロール</span>
+        </label>
+      </h2>
+      <div id="logConsole" class="log-console"></div>
+      <div class="row">
+        <button id="btnCopyLog" class="grow">ログコピー</button>
+        <button id="btnClearLog">ログ消去</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast">コピーしました</div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "osmo_ble_test_settings_v1";
+
+      // DOM elements
+      const statusBadge = document.getElementById("statusBadge");
+      const statusText = document.getElementById("statusText");
+      const compatNotice = document.getElementById("compatNotice");
+      const optionalServicesInput = document.getElementById("optionalServices");
+      const acceptAllCheckbox = document.getElementById("acceptAllDevices");
+      const btnConnect = document.getElementById("btnConnect");
+      const btnDisconnect = document.getElementById("btnDisconnect");
+      const svcList = document.getElementById("svcList");
+      const svcCount = document.getElementById("svcCount");
+      const writeUuidInput = document.getElementById("writeUuid");
+      const writeModeSelect = document.getElementById("writeMode");
+      const startHexInput = document.getElementById("startHex");
+      const stopHexInput = document.getElementById("stopHex");
+      const durationSecInput = document.getElementById("durationSec");
+      const btnSendStart = document.getElementById("btnSendStart");
+      const btnSendTimed = document.getElementById("btnSendTimed");
+      const btnSendStop = document.getElementById("btnSendStop");
+      const countdownBox = document.getElementById("countdownBox");
+      const countdownText = document.getElementById("countdownText");
+      const progressFill = document.getElementById("progressFill");
+      const btnCancelTimer = document.getElementById("btnCancelTimer");
+      const crcInput = document.getElementById("crcInput");
+      const btnCalcCrc = document.getElementById("btnCalcCrc");
+      const btnCopyCrc = document.getElementById("btnCopyCrc");
+      const crcOutput = document.getElementById("crcOutput");
+      const crcDetail = document.getElementById("crcDetail");
+      const logConsole = document.getElementById("logConsole");
+      const autoScrollCheckbox = document.getElementById("autoScroll");
+      const btnCopyLog = document.getElementById("btnCopyLog");
+      const btnClearLog = document.getElementById("btnClearLog");
+      const toastEl = document.getElementById("toast");
+
+      // BLE State
+      let bleDevice = null;
+      let bleServer = null;
+      const charMap = new Map(); // lowercase uuid -> BluetoothRemoteGATTCharacteristic
+      const notifyActiveMap = new Map(); // lowercase uuid -> boolean
+
+      // Timer State
+      let stopTimerId = null;
+      let countdownIntervalId = null;
+
+      // Utility: Toast
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        setTimeout(() => toastEl.classList.remove("show"), 1800);
+      }
+
+      // Utility: Copy to clipboard (with fallback)
+      function copyText(text) {
+        if (!text) return;
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("コピーしました");
+        } catch (e) {
+          log("ERR", "コピーに失敗しました: " + e.message);
+        }
+        document.body.removeChild(ta);
+      }
+
+      // Utility: Timestamp & Logging
+      function nowTs() {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        const ss = String(d.getSeconds()).padStart(2, "0");
+        const ms = String(d.getMilliseconds()).padStart(3, "0");
+        return `${hh}:${mm}:${ss}.${ms}`;
+      }
+
+      function log(level, message) {
+        const line = document.createElement("div");
+        line.className = "log-line";
+        const tsSpan = document.createElement("span");
+        tsSpan.className = "log-ts";
+        tsSpan.textContent = `[${nowTs()}]`;
+        const msgSpan = document.createElement("span");
+        msgSpan.className = `log-${level}`;
+        msgSpan.textContent = `[${level}] ${message}`;
+        line.appendChild(tsSpan);
+        line.appendChild(msgSpan);
+        logConsole.appendChild(line);
+        if (autoScrollCheckbox.checked) {
+          logConsole.scrollTop = logConsole.scrollHeight;
+        }
+      }
+
+      // Connection UI state
+      function setStatus(state) {
+        statusBadge.classList.remove("connected", "connecting");
+        if (state === "connected") {
+          statusBadge.classList.add("connected");
+          statusText.textContent = "接続済み";
+          btnConnect.disabled = true;
+          btnDisconnect.disabled = false;
+          btnSendStart.disabled = false;
+          btnSendTimed.disabled = false;
+          btnSendStop.disabled = false;
+        } else if (state === "connecting") {
+          statusBadge.classList.add("connecting");
+          statusText.textContent = "接続中...";
+          btnConnect.disabled = true;
+          btnDisconnect.disabled = false;
+          btnSendStart.disabled = true;
+          btnSendTimed.disabled = true;
+          btnSendStop.disabled = true;
+        } else {
+          statusText.textContent = "未接続";
+          btnConnect.disabled = false;
+          btnDisconnect.disabled = true;
+          btnSendStart.disabled = true;
+          btnSendTimed.disabled = true;
+          btnSendStop.disabled = true;
+        }
+      }
+
+      // Save / Load settings
+      function saveSettings() {
+        try {
+          const data = {
+            optionalServices: optionalServicesInput.value,
+            writeUuid: writeUuidInput.value,
+            startHex: startHexInput.value,
+            stopHex: stopHexInput.value,
+            durationSec: durationSecInput.value
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (e) {
+          // ignore storage errors
+        }
+      }
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          if (typeof data.optionalServices === "string") optionalServicesInput.value = data.optionalServices;
+          if (typeof data.writeUuid === "string") writeUuidInput.value = data.writeUuid;
+          if (typeof data.startHex === "string") startHexInput.value = data.startHex;
+          if (typeof data.stopHex === "string") stopHexInput.value = data.stopHex;
+          if (data.durationSec !== undefined) durationSecInput.value = data.durationSec;
+        } catch (e) {
+          // ignore
+        }
+      }
+
+      [optionalServicesInput, writeUuidInput, startHexInput, stopHexInput, durationSecInput].forEach(el => {
+        el.addEventListener("input", saveSettings);
+      });
+
+      // Parse optionalServices (supports 16-bit hex like fff0 / 0xfff0 or 128-bit UUID)
+      function parseOptionalServices(str) {
+        if (!str.trim()) return [];
+        const tokens = str.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+        const result = [];
+        for (const t of tokens) {
+          const clean = t.replace(/^0x/, "");
+          if (/^[0-9a-f]{4}$/.test(clean)) {
+            result.push(parseInt(clean, 16));
+          } else if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(t)) {
+            result.push(t);
+          } else {
+            throw new Error(`無効な Service UUID 形式です: "${t}"`);
+          }
+        }
+        return result;
+      }
+
+      // Parse HEX string to Uint8Array
+      function parseHex(str) {
+        const cleaned = str.replace(/0x/gi, "").replace(/[^0-9a-fA-F]/g, "");
+        if (!cleaned) return null;
+        if (cleaned.length % 2 !== 0) {
+          throw new Error("HEX文字列の桁数が奇数です。");
+        }
+        const bytes = new Uint8Array(cleaned.length / 2);
+        for (let i = 0; i < cleaned.length; i += 2) {
+          bytes[i / 2] = parseInt(cleaned.slice(i, i + 2), 16);
+        }
+        return bytes;
+      }
+
+      function bytesToHex(bytes) {
+        return Array.from(bytes).map(b => b.toString(16).toUpperCase().padStart(2, "0")).join(" ");
+      }
+
+      // Environment check
+      function checkCompatibility() {
+        const isSecure = window.isSecureContext;
+        const hasBt = !!navigator.bluetooth;
+        if (!isSecure) {
+          compatNotice.classList.add("error");
+          compatNotice.innerHTML = "<strong>注意:</strong> 現在のページは HTTPS または localhost ではありません。Web Bluetooth API は動作しません。";
+          log("ERR", "セキュアコンテキスト(HTTPS/localhost)ではありません。");
+        } else if (!hasBt) {
+          compatNotice.classList.add("error");
+          compatNotice.innerHTML = "<strong>非対応ブラウザ:</strong> このブラウザは Web Bluetooth API に対応していません。Android Chrome / Edge を使用してください。";
+          log("ERR", "navigator.bluetooth が利用できません。");
+        } else {
+          log("INFO", "Web Bluetooth API 利用可能。Osmo Action 3 の電源を入れ「スキャン＆接続」を押してください。");
+        }
+      }
+
+      // Handle disconnect event
+      function onDisconnected() {
+        cancelTimer(false);
+        charMap.clear();
+        notifyActiveMap.clear();
+        setStatus("disconnected");
+        log("INFO", "デバイスが切断されました。");
+      }
+
+      // Notification handler
+      function handleValueChanged(event) {
+        const ch = event.target;
+        const dv = ch.value;
+        const bytes = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+        log("RX", `[${ch.uuid.slice(0, 8)}] ${bytesToHex(bytes)}`);
+      }
+
+      async function toggleNotify(ch, btnEl, forceStart = null) {
+        const key = ch.uuid.toLowerCase();
+        const isActive = !!notifyActiveMap.get(key);
+        const shouldStart = forceStart !== null ? forceStart : !isActive;
+
+        try {
+          if (shouldStart) {
+            await ch.startNotifications();
+            ch.removeEventListener("characteristicvaluechanged", handleValueChanged);
+            ch.addEventListener("characteristicvaluechanged", handleValueChanged);
+            notifyActiveMap.set(key, true);
+            if (btnEl) btnEl.textContent = "Notify 停止";
+            log("INFO", `Notify 有効化成功: ${ch.uuid}`);
+          } else {
+            await ch.stopNotifications();
+            ch.removeEventListener("characteristicvaluechanged", handleValueChanged);
+            notifyActiveMap.set(key, false);
+            if (btnEl) btnEl.textContent = "Notify 開始";
+            log("INFO", `Notify 停止: ${ch.uuid}`);
+          }
+        } catch (err) {
+          log("ERR", `Notify 操作失敗 (${ch.uuid.slice(0, 8)}): ${err.message}`);
+        }
+      }
+
+      // Render discovered services & characteristics
+      async function discoverAndRender() {
+        svcList.innerHTML = "";
+        charMap.clear();
+        notifyActiveMap.clear();
+
+        let services = [];
+        try {
+          services = await bleServer.getPrimaryServices();
+        } catch (err) {
+          log("ERR", `Service 一覧の取得に失敗しました: ${err.message}`);
+          svcList.innerHTML = `<p class="helper" style="color:#f87171;">Service を取得できませんでした。optionalServices の UUID を確認してください。</p>`;
+          svcCount.textContent = "0件";
+          return;
+        }
+
+        svcCount.textContent = `${services.length}件`;
+        if (services.length === 0) {
+          svcList.innerHTML = `<p class="helper">アクセス可能な Service が見つかりませんでした。optionalServices を確認してください。</p>`;
+          log("INFO", "アクセス可能な Service が0件でした。");
+          return;
+        }
+
+        for (const service of services) {
+          const svcDiv = document.createElement("div");
+          svcDiv.className = "svc-item";
+          const svcUuidDiv = document.createElement("div");
+          svcUuidDiv.className = "svc-uuid";
+          svcUuidDiv.textContent = `SVC: ${service.uuid}`;
+          svcDiv.appendChild(svcUuidDiv);
+
+          let chars = [];
+          try {
+            chars = await service.getCharacteristics();
+          } catch (err) {
+            log("ERR", `Characteristic 取得失敗 (${service.uuid}): ${err.message}`);
+            const errP = document.createElement("p");
+            errP.className = "helper";
+            errP.style.color = "#f87171";
+            errP.textContent = `取得エラー: ${err.message}`;
+            svcDiv.appendChild(errP);
+            svcList.appendChild(svcDiv);
+            continue;
+          }
+
+          for (const ch of chars) {
+            charMap.set(ch.uuid.toLowerCase(), ch);
+            const props = ch.properties;
+            const chrDiv = document.createElement("div");
+            chrDiv.className = "chr-item";
+
+            const chrHeader = document.createElement("div");
+            chrHeader.className = "chr-header";
+
+            const uuidSpan = document.createElement("span");
+            uuidSpan.className = "chr-uuid";
+            uuidSpan.textContent = ch.uuid;
+            chrHeader.appendChild(uuidSpan);
+
+            const badgesDiv = document.createElement("div");
+            badgesDiv.className = "badges";
+            if (props.read) badgesDiv.innerHTML += `<span class="badge r">R</span>`;
+            if (props.write) badgesDiv.innerHTML += `<span class="badge w">W</span>`;
+            if (props.writeWithoutResponse) badgesDiv.innerHTML += `<span class="badge wnr">WNR</span>`;
+            if (props.notify) badgesDiv.innerHTML += `<span class="badge n">N</span>`;
+            if (props.indicate) badgesDiv.innerHTML += `<span class="badge i">I</span>`;
+            chrHeader.appendChild(badgesDiv);
+            chrDiv.appendChild(chrHeader);
+
+            const actionsDiv = document.createElement("div");
+            actionsDiv.className = "row";
+
+            if (props.write || props.writeWithoutResponse) {
+              const btnSelect = document.createElement("button");
+              btnSelect.className = "small primary";
+              btnSelect.textContent = "Write先に選択";
+              btnSelect.addEventListener("click", () => {
+                writeUuidInput.value = ch.uuid;
+                saveSettings();
+                log("INFO", `Write先 UUID を設定: ${ch.uuid}`);
+                showToast("Write先に設定しました");
+              });
+              actionsDiv.appendChild(btnSelect);
+            }
+
+            if (props.notify || props.indicate) {
+              const btnNotify = document.createElement("button");
+              btnNotify.className = "small";
+              btnNotify.textContent = "Notify 開始";
+              btnNotify.addEventListener("click", () => toggleNotify(ch, btnNotify));
+              actionsDiv.appendChild(btnNotify);
+              // Automatically start notifications
+              toggleNotify(ch, btnNotify, true);
+            }
+
+            if (actionsDiv.children.length > 0) {
+              chrDiv.appendChild(actionsDiv);
+            }
+            svcDiv.appendChild(chrDiv);
+          }
+          svcList.appendChild(svcDiv);
+        }
+        log("INFO", `Service探索完了 (${services.length}件)`);
+      }
+
+      // Connect
+      async function connect() {
+        if (!navigator.bluetooth) {
+          log("ERR", "このブラウザは Web Bluetooth API 非対応です。Android Chrome / Edge で開いてください。");
+          return;
+        }
+        if (!window.isSecureContext) {
+          log("ERR", "HTTPS または localhost 環境で開いてください。");
+          return;
+        }
+
+        let optionalServices = [];
+        try {
+          optionalServices = parseOptionalServices(optionalServicesInput.value);
+        } catch (err) {
+          log("ERR", err.message);
+          return;
+        }
+
+        const options = { optionalServices };
+        if (acceptAllCheckbox.checked) {
+          options.acceptAllDevices = true;
+        } else {
+          options.filters = [
+            { namePrefix: "Osmo" },
+            { namePrefix: "DJI" }
+          ];
+        }
+
+        try {
+          setStatus("connecting");
+          log("INFO", "BLE デバイス選択ダイアログを表示します...");
+          bleDevice = await navigator.bluetooth.requestDevice(options);
+          bleDevice.removeEventListener("gattserverdisconnected", onDisconnected);
+          bleDevice.addEventListener("gattserverdisconnected", onDisconnected);
+          log("INFO", `選択デバイス: ${bleDevice.name || "(名称なし)"} / id=${bleDevice.id}`);
+
+          bleServer = await bleDevice.gatt.connect();
+          setStatus("connected");
+          log("INFO", "GATT 接続成功。Service を探索します...");
+          await discoverAndRender();
+        } catch (err) {
+          setStatus("disconnected");
+          if (err.name === "NotFoundError") {
+            log("INFO", "デバイス選択がキャンセルされました。");
+          } else {
+            log("ERR", `接続エラー: ${err.message}`);
+          }
+        }
+      }
+
+      // Disconnect
+      function disconnect() {
+        cancelTimer(false);
+        if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
+          bleDevice.gatt.disconnect();
+        } else {
+          setStatus("disconnected");
+        }
+      }
+
+      // Send Command
+      async function sendCommand(hexStr, label) {
+        if (!bleServer || !bleServer.connected) {
+          log("ERR", "未接続です。先に接続してください。");
+          return false;
+        }
+        const uuid = writeUuidInput.value.trim().toLowerCase();
+        const ch = charMap.get(uuid);
+        if (!ch) {
+          log("ERR", "Write先 UUID が一覧に見つかりません。一覧の「Write先に選択」を押してください。");
+          return false;
+        }
+
+        let bytes;
+        try {
+          bytes = parseHex(hexStr);
+        } catch (err) {
+          log("ERR", `[${label}] ${err.message}`);
+          return false;
+        }
+        if (!bytes) {
+          log("ERR", `[${label}] コマンド HEX が空です。`);
+          return false;
+        }
+
+        const mode = writeModeSelect.value;
+        try {
+          if (mode === "withoutResponse") {
+            if (!ch.properties.writeWithoutResponse) {
+              throw new Error("この Characteristic は Write Without Response 非対応です。");
+            }
+            await ch.writeValueWithoutResponse(bytes);
+          } else if (mode === "withResponse") {
+            if (!ch.properties.write) {
+              throw new Error("この Characteristic は Write With Response 非対応です。");
+            }
+            await ch.writeValueWithResponse(bytes);
+          } else {
+            // auto: WNR preferred
+            if (ch.properties.writeWithoutResponse) {
+              await ch.writeValueWithoutResponse(bytes);
+            } else if (ch.properties.write) {
+              await ch.writeValueWithResponse(bytes);
+            } else {
+              throw new Error("この Characteristic は書き込み非対応です。");
+            }
+          }
+          log("TX", `[${label}] ${bytesToHex(bytes)}`);
+          return true;
+        } catch (err) {
+          log("ERR", `[${label}] 送信失敗: ${err.message}`);
+          return false;
+        }
+      }
+
+      // Timer helpers
+      function cancelTimer(shouldLog = true) {
+        if (stopTimerId !== null) {
+          clearTimeout(stopTimerId);
+          stopTimerId = null;
+        }
+        if (countdownIntervalId !== null) {
+          clearInterval(countdownIntervalId);
+          countdownIntervalId = null;
+        }
+        countdownBox.classList.remove("active");
+        progressFill.style.width = "100%";
+        if (shouldLog) log("INFO", "自動停止タイマーをキャンセルしました。");
+      }
+
+      async function sendTimed() {
+        const sec = parseFloat(durationSecInput.value);
+        if (isNaN(sec) || sec <= 0) {
+          log("ERR", "自動停止までの秒数は 0.1 以上で入力してください。");
+          return;
+        }
+        cancelTimer(false);
+        const ok = await sendCommand(startHexInput.value, `START(${sec.toFixed(1)}s)`);
+        if (!ok) return;
+
+        const durationMs = sec * 1000;
+        const startAt = Date.now();
+        countdownBox.classList.add("active");
+        countdownText.textContent = `自動停止まで ${sec.toFixed(1)} 秒...`;
+        progressFill.style.width = "100%";
+
+        countdownIntervalId = setInterval(() => {
+          const elapsed = Date.now() - startAt;
+          const remaining = Math.max(0, durationMs - elapsed);
+          const pct = (remaining / durationMs) * 100;
+          countdownText.textContent = `自動停止まで ${(remaining / 1000).toFixed(1)} 秒...`;
+          progressFill.style.width = `${pct}%`;
+        }, 80);
+
+        stopTimerId = setTimeout(async () => {
+          cancelTimer(false);
+          await sendCommand(stopHexInput.value, "AUTO-STOP");
+        }, durationMs);
+      }
+
+      // DUML CRC8 / CRC16
+      function calcDumlCrc8(bytes, length) {
+        let crc = 0x77;
+        for (let i = 0; i < length; i++) {
+          crc ^= (bytes[i] & 0xFF);
+          for (let j = 0; j < 8; j++) {
+            crc = (crc & 1) !== 0 ? ((crc >>> 1) ^ 0x8C) : (crc >>> 1);
+          }
+        }
+        return crc & 0xFF;
+      }
+
+      function calcDumlCrc16(bytes, length) {
+        let crc = 0x3692;
+        for (let i = 0; i < length; i++) {
+          crc ^= (bytes[i] & 0xFF);
+          for (let j = 0; j < 8; j++) {
+            crc = (crc & 1) !== 0 ? ((crc >>> 1) ^ 0x8408) : (crc >>> 1);
+          }
+        }
+        return crc & 0xFFFF;
+      }
+
+      function runCrcHelper() {
+        try {
+          const bytes = parseHex(crcInput.value);
+          if (!bytes || bytes.length === 0) {
+            crcOutput.value = "";
+            crcDetail.textContent = "HEX を入力してください。";
+            btnCopyCrc.disabled = true;
+            return;
+          }
+          const frame = new Uint8Array(bytes.length + 2);
+          frame.set(bytes, 0);
+
+          let crc8Info = "先頭3バイト未満のためCRC8未反映";
+          if (frame.length >= 4 && bytes.length >= 4) {
+            const c8 = calcDumlCrc8(frame, 3);
+            frame[3] = c8;
+            crc8Info = `CRC8 = 0x${c8.toString(16).toUpperCase().padStart(2, "0")}`;
+          }
+
+          const c16 = calcDumlCrc16(frame, bytes.length);
+          frame[bytes.length] = c16 & 0xFF; // Little endian low byte
+          frame[bytes.length + 1] = (c16 >>> 8) & 0xFF; // high byte
+
+          crcOutput.value = bytesToHex(frame);
+          crcDetail.textContent = `${crc8Info} / CRC16 = 0x${c16.toString(16).toUpperCase().padStart(4, "0")} (LE: ${frame[bytes.length].toString(16).toUpperCase().padStart(2, "0")} ${frame[bytes.length + 1].toString(16).toUpperCase().padStart(2, "0")})`;
+          btnCopyCrc.disabled = false;
+        } catch (err) {
+          crcOutput.value = "";
+          crcDetail.textContent = `エラー: ${err.message}`;
+          btnCopyCrc.disabled = true;
+        }
+      }
+
+      // Wire events
+      btnConnect.addEventListener("click", connect);
+      btnDisconnect.addEventListener("click", disconnect);
+      btnSendStart.addEventListener("click", () => sendCommand(startHexInput.value, "START"));
+      btnSendTimed.addEventListener("click", sendTimed);
+      btnSendStop.addEventListener("click", () => {
+        cancelTimer(false);
+        sendCommand(stopHexInput.value, "STOP");
+      });
+      btnCancelTimer.addEventListener("click", () => cancelTimer(true));
+      btnCalcCrc.addEventListener("click", runCrcHelper);
+      btnCopyCrc.addEventListener("click", () => copyText(crcOutput.value));
+      btnCopyLog.addEventListener("click", () => {
+        const text = Array.from(logConsole.querySelectorAll(".log-line")).map(el => el.textContent).join("\n");
+        copyText(text);
+      });
+      btnClearLog.addEventListener("click", () => {
+        logConsole.innerHTML = "";
+      });
+
+      // Init
+      loadSettings();
+      checkCompatibility();
+    })();
+  </script>
+</body>
+</html>
