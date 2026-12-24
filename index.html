@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Osmo Action 3 BLE テストツール</title>
+  <title>Osmo Action 3 BLE リモコン (v2)</title>
   <style>
     :root {
       --bg: #0f1115;
@@ -12,7 +12,6 @@
       --text: #e6e8ec;
       --muted: #8b92a2;
       --accent: #3b82f6;
-      --accent-hover: #2563eb;
       --danger: #ef4444;
       --success: #10b981;
       --warn: #f59e0b;
@@ -49,7 +48,7 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px;
+      padding: 12px;
       margin-bottom: 10px;
     }
     label {
@@ -58,7 +57,7 @@
       color: var(--muted);
       margin-bottom: 4px;
     }
-    input[type="text"], input[type="number"], select {
+    input[type="text"], input[type="number"] {
       width: 100%;
       padding: 8px 10px;
       border-radius: 6px;
@@ -66,7 +65,7 @@
       background: var(--log-bg);
       color: var(--text);
       font-family: monospace;
-      font-size: 12px;
+      font-size: 13px;
       margin-bottom: 8px;
     }
     .row {
@@ -78,11 +77,11 @@
     }
     button {
       width: 100%;
-      padding: 10px 8px;
+      padding: 12px 8px;
       border: none;
-      border-radius: 6px;
-      font-size: 13px;
-      font-weight: 600;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
       color: #fff;
       background: var(--accent);
       cursor: pointer;
@@ -92,16 +91,36 @@
       opacity: 0.4;
       cursor: not-allowed;
     }
-    button.secondary { background: #374151; }
+    button.big {
+      padding: 18px 10px;
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+    button.secondary { background: #374151; font-size: 12px; padding: 8px; }
     button.danger { background: var(--danger); }
     button.success { background: var(--success); }
     button.warn { background: var(--warn); color: #111; }
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .meta strong { color: var(--text); font-family: monospace; }
+    details summary {
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      margin-bottom: 6px;
+    }
     #logBox {
       background: var(--log-bg);
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 8px;
-      height: 280px;
+      height: 220px;
       overflow-y: auto;
       font-family: monospace;
       font-size: 11px;
@@ -117,46 +136,47 @@
 </head>
 <body>
   <h1>
-    <span>Osmo Action 3 BLE テスト</span>
+    <span>Osmo Action 3 BLE リモコン v2</span>
     <span id="statusBadge" class="badge">未接続</span>
   </h1>
 
   <div class="card">
-    <label for="serviceUuid">Service UUID (optionalServices)</label>
-    <input id="serviceUuid" type="text" value="0000fff0-0000-1000-8000-00805f9b34fb" />
-
-    <label for="notifyDelay">Notify 有効化の待機間隔 (ms)</label>
-    <input id="notifyDelay" type="number" value="150" min="50" max="2000" step="50" />
-
     <div class="row">
       <button id="btnConnect">スキャン＆接続</button>
-      <button id="btnDisconnect" class="danger" style="flex: 0.45;" disabled>切断</button>
+      <button id="btnDisconnect" class="danger" style="flex: 0.4;" disabled>切断</button>
     </div>
   </div>
 
   <div class="card">
-    <label for="writeUuid">Write Characteristic UUID（送信先）</label>
-    <input id="writeUuid" type="text" value="0000fff5-0000-1000-8000-00805f9b34fb" />
-
-    <label for="startHex">開始コマンド HEX</label>
-    <input id="startHex" type="text" placeholder="例: 55 0F 04 ..." />
-
-    <label for="stopHex">停止コマンド HEX</label>
-    <input id="stopHex" type="text" placeholder="例: 55 0F 04 ..." />
+    <div class="meta">
+      <span>コマンド: <strong>0x02 / 0x02 (自動生成)</strong></span>
+      <span>次SEQ: <strong id="seqDisplay">-</strong></span>
+    </div>
 
     <label for="stopSec">自動停止までの秒数</label>
     <input id="stopSec" type="number" value="3.0" min="0.5" max="60" step="0.1" />
 
+    <button id="btnStartAuto" class="warn big" disabled>録画開始 → 自動停止</button>
+
     <div class="row">
-      <button id="btnStart" class="success" disabled>開始送信</button>
-      <button id="btnStartAuto" class="warn" disabled>開始→自動停止</button>
-      <button id="btnStop" class="danger" disabled>停止送信</button>
+      <button id="btnStart" class="success" disabled>録画開始</button>
+      <button id="btnStop" class="danger" disabled>録画停止</button>
     </div>
   </div>
 
   <div class="card">
-    <div class="row" style="margin-bottom: 8px;">
-      <button id="btnCopyLog" class="secondary">ログをコピー</button>
+    <details>
+      <summary>詳細設定（通常は変更不要）</summary>
+      <label for="serviceUuid">Service UUID</label>
+      <input id="serviceUuid" type="text" value="0000fff0-0000-1000-8000-00805f9b34fb" />
+      <label for="writeUuid">Write Characteristic UUID</label>
+      <input id="writeUuid" type="text" value="0000fff5-0000-1000-8000-00805f9b34fb" />
+      <label for="notifyDelay">Notify 有効化の待機間隔 (ms)</label>
+      <input id="notifyDelay" type="number" value="150" min="50" max="2000" step="50" />
+    </details>
+
+    <div class="row" style="margin-top: 8px; margin-bottom: 8px;">
+      <button id="btnCopyLog" class="secondary">ログコピー</button>
       <button id="btnClearLog" class="secondary">ログ消去</button>
     </div>
     <div id="logBox"></div>
@@ -166,10 +186,31 @@
     const $ = (id) => document.getElementById(id);
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+    const SEQ_STORAGE_KEY = "osmo_action3_duml_seq_v2";
+    let seqNum = (() => {
+      const saved = parseInt(localStorage.getItem(SEQ_STORAGE_KEY) || "", 10);
+      if (!Number.isNaN(saved) && saved >= 1 && saved <= 0xffff) return saved;
+      return Math.floor(Math.random() * 0x7fff) + 1;
+    })();
+
     let btDevice = null;
     let gattServer = null;
-    const charMap = new Map(); // lowercase uuid -> BluetoothRemoteGATTCharacteristic
+    const charMap = new Map();
     let autoStopTimer = null;
+    let wakeLock = null;
+
+    function updateSeqUI() {
+      $("seqDisplay").textContent = `0x${seqNum.toString(16).toUpperCase().padStart(4, "0")}`;
+    }
+
+    function nextSeq() {
+      const current = seqNum;
+      seqNum = (seqNum + 1) & 0xffff;
+      if (seqNum === 0) seqNum = 1;
+      localStorage.setItem(SEQ_STORAGE_KEY, String(seqNum));
+      updateSeqUI();
+      return current;
+    }
 
     function timestamp() {
       const d = new Date();
@@ -201,40 +242,68 @@
       return Array.from(bytes, (b) => b.toString(16).padStart(2, "0").toUpperCase()).join(" ");
     }
 
-    function hexToBytes(hexStr) {
-      const cleaned = hexStr.replace(/[^0-9a-fA-F]/g, "");
-      if (!cleaned || cleaned.length % 2 !== 0) return null;
-      const out = new Uint8Array(cleaned.length / 2);
-      for (let i = 0; i < out.length; i++) {
-        out[i] = parseInt(cleaned.slice(i * 2, i * 2 + 2), 16);
+    function crc8(bytes, length = bytes.length, init = 0x77) {
+      let crc = init;
+      for (let i = 0; i < length; i++) {
+        crc ^= bytes[i] & 0xff;
+        for (let b = 0; b < 8; b++) {
+          crc = (crc & 1) ? ((crc >>> 1) ^ 0x8c) : (crc >>> 1);
+        }
       }
-      return out;
+      return crc & 0xff;
     }
 
-    // DUML用 CRC8 / CRC16 ヘルパー（後続テスト用）
-    const DjiCrc = {
-      crc8(bytes, length = bytes.length, init = 0x77) {
-        let crc = init;
-        for (let i = 0; i < length; i++) {
-          crc ^= bytes[i] & 0xff;
-          for (let b = 0; b < 8; b++) {
-            crc = (crc & 1) ? ((crc >>> 1) ^ 0x8c) : (crc >>> 1);
-          }
+    function crc16(bytes, length = bytes.length, init = 0x3692) {
+      let crc = init;
+      for (let i = 0; i < length; i++) {
+        crc ^= bytes[i] & 0xff;
+        for (let b = 0; b < 8; b++) {
+          crc = (crc & 1) ? ((crc >>> 1) ^ 0x8408) : (crc >>> 1);
         }
-        return crc & 0xff;
-      },
-      crc16(bytes, length = bytes.length, init = 0x3692) {
-        let crc = init;
-        for (let i = 0; i < length; i++) {
-          crc ^= bytes[i] & 0xff;
-          for (let b = 0; b < 8; b++) {
-            crc = (crc & 1) ? ((crc >>> 1) ^ 0x8408) : (crc >>> 1);
-          }
-        }
-        return crc & 0xffff;
       }
-    };
-    window.DjiCrc = DjiCrc;
+      return crc & 0xffff;
+    }
+
+    // 候補B: cmd_set=0x02, cmd_id=0x02 (payload: 0x01=開始, 0x00=停止)
+    function buildRecordCommand(payloadByte) {
+      const seq = nextSeq();
+      const length = 14;
+      const frame = new Uint8Array(length);
+      frame[0] = 0x55;
+      frame[1] = length & 0xff;
+      frame[2] = ((length >>> 8) & 0x03) | 0x04;
+      frame[3] = crc8(frame, 3);
+      frame[4] = 0x02; // sender
+      frame[5] = 0x01; // receiver
+      frame[6] = seq & 0xff;
+      frame[7] = (seq >>> 8) & 0xff;
+      frame[8] = 0x40; // cmd_type (request)
+      frame[9] = 0x02; // cmd_set (camera)
+      frame[10] = 0x02; // cmd_id (record)
+      frame[11] = payloadByte & 0xff;
+      const c16 = crc16(frame, 12);
+      frame[12] = c16 & 0xff;
+      frame[13] = (c16 >>> 8) & 0xff;
+      return { frame, seq };
+    }
+
+    async function requestWakeLock() {
+      try {
+        if ("wakeLock" in navigator) {
+          wakeLock = await navigator.wakeLock.request("screen");
+          log("画面スリープ防止 (Wake Lock) 有効", "INFO");
+        }
+      } catch (e) {
+        log(`Wake Lock 取得スキップ: ${e.message}`, "INFO");
+      }
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        wakeLock.release().catch(() => {});
+        wakeLock = null;
+      }
+    }
 
     function formatProps(p) {
       const list = [];
@@ -260,68 +329,61 @@
       }
       charMap.clear();
       setConnectedUI(false);
+      releaseWakeLock();
       log("デバイスが切断されました。", "INFO");
     }
 
     async function connect() {
       if (!navigator.bluetooth) {
-        log("このブラウザは Web Bluetooth API 非対応です。Android Chrome の HTTPS 環境で開いてください。", "ERR");
+        log("Web Bluetooth API 非対応です。Android Chrome の HTTPS 環境で開いてください。", "ERR");
         return;
       }
 
       const svcUuid = $("serviceUuid").value.trim().toLowerCase();
-      if (!svcUuid) {
-        log("Service UUID を入力してください。", "ERR");
-        return;
-      }
-
       try {
         log("BLE デバイス選択ダイアログを表示します...");
         btDevice = await navigator.bluetooth.requestDevice({
           acceptAllDevices: true,
           optionalServices: [svcUuid]
         });
-        log(`選択デバイス: ${btDevice.name || "(名称なし)"} / id=${btDevice.id}`);
+        log(`選択デバイス: ${btDevice.name || "(名称なし)"}`);
         btDevice.removeEventListener("gattserverdisconnected", onDisconnected);
         btDevice.addEventListener("gattserverdisconnected", onDisconnected);
 
         gattServer = await btDevice.gatt.connect();
         log("GATT 接続成功。Service を探索します...");
         setConnectedUI(true);
+        requestWakeLock();
 
         const services = await gattServer.getPrimaryServices(svcUuid);
-        log(`Service探索完了 (${services.length}件)`);
-
         charMap.clear();
         const notifyQueue = [];
 
         for (const service of services) {
-          log(`SVC: ${service.uuid}`);
           const chars = await service.getCharacteristics();
           for (const ch of chars) {
             charMap.set(ch.uuid.toLowerCase(), ch);
-            log(`  CHR: ${ch.uuid} [${formatProps(ch.properties)}]`);
+            log(`  CHR: ${ch.uuid.slice(0, 8)} [${formatProps(ch.properties)}]`);
             if (ch.properties.notify || ch.properties.indicate) {
               notifyQueue.push(ch);
             }
           }
         }
 
-        // ★ 直列（await + 指定ms待機）で Notify / Indicate を有効化
         const delayMs = Math.max(50, parseInt($("notifyDelay").value, 10) || 150);
         for (const ch of notifyQueue) {
           try {
             ch.removeEventListener("characteristicvaluechanged", onNotify);
             ch.addEventListener("characteristicvaluechanged", onNotify);
             await ch.startNotifications();
-            log(`Notify 有効化成功: ${ch.uuid}`, "INFO");
+            log(`Notify 有効化成功: ${ch.uuid.slice(0, 8)}`, "INFO");
           } catch (e) {
-            log(`Notify 操作失敗 (${ch.uuid.slice(0, 8)}): ${e.message}`, "ERR");
+            log(`Notify 失敗 (${ch.uuid.slice(0, 8)}): ${e.message}`, "ERR");
           }
           await sleep(delayMs);
         }
 
-        log("初期化完了。カメラ操作やコマンド送信を試せます。", "INFO");
+        log("準備完了。HEX入力なしでそのまま録画開始・停止できます。", "INFO");
       } catch (e) {
         log(`接続エラー: ${e.message}`, "ERR");
         setConnectedUI(false);
@@ -340,27 +402,22 @@
       }
     }
 
-    async function sendCommand(hexStr, label) {
+    async function sendRecord(payloadByte, label) {
       const targetUuid = $("writeUuid").value.trim().toLowerCase();
       const ch = charMap.get(targetUuid);
       if (!ch) {
         log(`[${label}] Write UUID (${targetUuid}) が見つかりません。`, "ERR");
         return;
       }
-      const bytes = hexToBytes(hexStr);
-      if (!bytes) {
-        log(`[${label}] HEX 文字列が空または不正です。`, "ERR");
-        return;
-      }
-
+      const { frame, seq } = buildRecordCommand(payloadByte);
       try {
-        log(`[${label}] -> ${targetUuid.slice(0, 8)}: ${bytesToHex(bytes)}`, "TX");
+        log(`[${label}][SEQ=0x${seq.toString(16).toUpperCase().padStart(4, "0")}] ${bytesToHex(frame)}`, "TX");
         if (ch.properties.writeWithoutResponse && typeof ch.writeValueWithoutResponse === "function") {
-          await ch.writeValueWithoutResponse(bytes);
+          await ch.writeValueWithoutResponse(frame);
         } else if (typeof ch.writeValueWithResponse === "function") {
-          await ch.writeValueWithResponse(bytes);
+          await ch.writeValueWithResponse(frame);
         } else {
-          await ch.writeValue(bytes);
+          await ch.writeValue(frame);
         }
         log(`[${label}] 送信完了`, "INFO");
       } catch (e) {
@@ -370,17 +427,17 @@
 
     $("btnConnect").addEventListener("click", connect);
     $("btnDisconnect").addEventListener("click", disconnect);
-    $("btnStart").addEventListener("click", () => sendCommand($("startHex").value, "START"));
-    $("btnStop").addEventListener("click", () => sendCommand($("stopHex").value, "STOP"));
+    $("btnStart").addEventListener("click", () => sendRecord(0x01, "START"));
+    $("btnStop").addEventListener("click", () => sendRecord(0x00, "STOP"));
     $("btnStartAuto").addEventListener("click", async () => {
       if (autoStopTimer) {
         clearTimeout(autoStopTimer);
         autoStopTimer = null;
       }
       const sec = Math.max(0.5, parseFloat($("stopSec").value) || 3.0);
-      await sendCommand($("startHex").value, `START(${sec}s)`);
+      await sendRecord(0x01, `START(${sec}s)`);
       autoStopTimer = setTimeout(() => {
-        sendCommand($("stopHex").value, "AUTO-STOP");
+        sendRecord(0x00, "AUTO-STOP");
         autoStopTimer = null;
       }, sec * 1000);
     });
@@ -390,17 +447,14 @@
     $("btnCopyLog").addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText($("logBox").innerText);
-        log("ログをクリップボードにコピーしました。", "INFO");
+        log("ログをコピーしました。", "INFO");
       } catch (e) {
         log(`コピー失敗: ${e.message}`, "ERR");
       }
     });
 
-    if (navigator.bluetooth) {
-      log("Web Bluetooth API 利用可能。Osmo Action 3 の電源を入れ「スキャン＆接続」を押してください。");
-    } else {
-      log("Web Bluetooth API が利用できません。Android Chrome の HTTPS 環境で開いてください。", "ERR");
-    }
+    updateSeqUI();
+    log("起動完了。Osmo Action 3 の電源を入れ「スキャン＆接続」を押してください。");
   </script>
 </body>
 </html>
